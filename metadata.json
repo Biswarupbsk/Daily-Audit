@@ -1,0 +1,6 @@
+{
+  "name": "Daily Schedule Tracker",
+  "description": "Schedule your days, set priorities, track reasons for unfinished tasks, run bedtime reviews, and get Gemini-powered time spending analyses to improve productivity.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

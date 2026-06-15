@@ -1,0 +1,49 @@
+{
+  "entities": {
+    "Task": {
+      "title": "Task",
+      "description": "A scheduled focus block",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "title": { "type": "string" },
+        "startTime": { "type": "string" },
+        "endTime": { "type": "string" },
+        "completed": { "type": "boolean" },
+        "priority": { "type": "string", "enum": ["high", "medium", "low"] },
+        "category": { "type": "string", "enum": ["Work", "Study", "Exercise", "Health & Sleep", "Leisure & Rest", "Chores & Errands", "Social & Family", "Other"] },
+        "date": { "type": "string" },
+        "reason": { "type": "string" },
+        "wastedTimeCategory": { "type": "string" },
+        "notes": { "type": "string" },
+        "isNotifiedStart": { "type": "boolean" },
+        "isNotifiedEnd": { "type": "boolean" }
+      },
+      "required": ["id", "title", "startTime", "endTime", "completed", "priority", "category", "date"]
+    },
+    "Alert": {
+      "title": "Alert",
+      "description": "A system notification or timely warning alert",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "timestamp": { "type": "string" },
+        "title": { "type": "string" },
+        "message": { "type": "string" },
+        "type": { "type": "string", "enum": ["start", "end", "system", "warning"] },
+        "read": { "type": "boolean" }
+      },
+      "required": ["id", "timestamp", "title", "message", "type", "read"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/tasks/{taskId}": {
+      "schema": "Task",
+      "description": "Tasks belonging to a specific user"
+    },
+    "/users/{userId}/alerts/{alertId}": {
+      "schema": "Alert",
+      "description": "Notifications and alerts belonging to a specific user"
+    }
+  }
+}

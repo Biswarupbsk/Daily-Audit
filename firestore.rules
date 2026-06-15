@@ -1,0 +1,78 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // 1. Global safety net: default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Common helpers
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    // Task Validation
+    function isValidTask(data) {
+      return data.id is string && data.id.size() <= 128
+        && data.title is string && data.title.size() > 0 && data.title.size() <= 200
+        && data.startTime is string && data.startTime.size() == 5
+        && data.endTime is string && data.endTime.size() == 5
+        && data.completed is bool
+        && data.priority is string && (data.priority == "high" || data.priority == "medium" || data.priority == "low")
+        && data.category is string && (
+          data.category == "Work" || data.category == "Study" || data.category == "Exercise" || 
+          data.category == "Health & Sleep" || data.category == "Leisure & Rest" || 
+          data.category == "Chores & Errands" || data.category == "Social & Family" || data.category == "Other"
+        )
+        && data.date is string && data.date.size() <= 32
+        && (!('notes' in data) || (data.notes is string && data.notes.size() <= 1000))
+        && (!('reason' in data) || (data.reason is string && data.reason.size() <= 1000))
+        && (!('wastedTimeCategory' in data) || (data.wastedTimeCategory is string && data.wastedTimeCategory.size() <= 100))
+        && (!('isNotifiedStart' in data) || (data.isNotifiedStart is bool))
+        && (!('isNotifiedEnd' in data) || (data.isNotifiedEnd is bool));
+    }
+
+    // Alert Validation
+    function isValidAlert(data) {
+      return data.id is string && data.id.size() <= 128
+        && data.timestamp is string && data.timestamp.size() <= 32
+        && data.title is string && data.title.size() > 0 && data.title.size() <= 200
+        && data.message is string && data.message.size() <= 1000
+        && data.type is string && (data.type == "start" || data.type == "end" || data.type == "system" || data.type == "warning")
+        && data.read is bool;
+    }
+
+    match /users/{userId} {
+      allow read, write: if isOwner(userId);
+
+      match /tasks/{taskId} {
+        allow get, delete: if isOwner(userId) && isValidId(taskId);
+        allow list: if isOwner(userId);
+        
+        allow create: if isOwner(userId) && isValidId(taskId) && isVerifiedUser() && isValidTask(request.resource.data);
+        allow update: if isOwner(userId) && isValidId(taskId) && isVerifiedUser() && isValidTask(request.resource.data);
+      }
+
+      match /alerts/{alertId} {
+        allow get, delete: if isOwner(userId) && isValidId(alertId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) && isValidId(alertId) && isVerifiedUser() && isValidAlert(request.resource.data);
+        allow update: if isOwner(userId) && isValidId(alertId) && isVerifiedUser() && isValidAlert(request.resource.data);
+      }
+    }
+  }
+}
